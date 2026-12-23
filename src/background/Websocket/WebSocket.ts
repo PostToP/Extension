@@ -39,6 +39,7 @@ export async function connect() {
     const data = JSON.parse(event.data);
     log.debug(`WebSocket received message`, data);
     handleAuthEvent(data);
+    handleAuthenticated(data);
     handleMusicQueryResponse(data);
   };
 
@@ -70,6 +71,18 @@ async function handleAuthEvent(data: any) {
       }),
     );
   }
+}
+
+const authenticatedListeners: (() => void)[] = [];
+export function onAuthenticated(callback: () => void) {
+  authenticatedListeners.push(callback);
+}
+
+function handleAuthenticated(data: any) {
+  if (data.op !== ResponseOperationType.AUTHENTICATED) return;
+  authenticatedListeners.forEach(cb => {
+    cb();
+  });
 }
 
 const videoInfoListeners: ((video: VideoResponseData) => void)[] = [];

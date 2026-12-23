@@ -1,14 +1,13 @@
 import "./SingleMount";
 import {CurrentlyPlaying, VideoStatus} from "../common/CurrentlyPlaying";
 import {chromeSendMessage} from "./Chrome";
-import {waitforElement} from "./DOM";
 import {handleAbort, handleEnded, handleLoadedMetadata, handlePause, handleResume, handleSeek} from "./Handlers";
 import {log} from "./log";
-import type {MusicService} from "./service/MusicService";
+import {isMainVideo, MAIN_VIDEO_SELECTOR, type MusicService} from "./service/MusicService";
 import Youtube from "./service/Youtube";
 import YoutubeMusic from "./service/YoutubeMusic";
 
-function mount(videoElement: HTMLVideoElement) {
+function mount() {
   const {hostname} = document.location;
   let strategy: typeof MusicService;
   if (hostname === "music.youtube.com") strategy = YoutubeMusic;
@@ -19,20 +18,26 @@ function mount(videoElement: HTMLVideoElement) {
   }
 
   const currentlyPlaying = new CurrentlyPlaying();
-  videoElement.addEventListener("play", () => handleResume(currentlyPlaying));
-  videoElement.addEventListener("pause", () => handlePause(currentlyPlaying));
-  videoElement.addEventListener("seeked", () => handleSeek(currentlyPlaying));
+  listenToMainVideo("play", () => handleResume(currentlyPlaying));
+  listenToMainVideo("pause", () => handlePause(currentlyPlaying));
+  listenToMainVideo("seeked", () => handleSeek(currentlyPlaying));
 
-  videoElement.addEventListener("loadedmetadata", () => handleLoadedMetadata(strategy, currentlyPlaying));
+  listenToMainVideo("loadedmetadata", () => handleLoadedMetadata(strategy, currentlyPlaying));
 
-  if (videoElement.readyState >= 1) handleLoadedMetadata(strategy, currentlyPlaying);
+  const mainVideo = document.querySelector<HTMLVideoElement>(MAIN_VIDEO_SELECTOR);
+  if (mainVideo && mainVideo.readyState >= 1) handleLoadedMetadata(strategy, currentlyPlaying);
 
-  videoElement.addEventListener("ended", () => handleEnded(currentlyPlaying));
-  videoElement.addEventListener("abort", () => handleAbort(currentlyPlaying));
-  videoElement.addEventListener("emptied", () => handleAbort(currentlyPlaying));
+  listenToMainVideo("ended", () => handleEnded(currentlyPlaying));
+  listenToMainVideo("abort", () => handleAbort(currentlyPlaying));
+  listenToMainVideo("emptied", () => handleAbort(currentlyPlaying));
 
   window.addEventListener("beforeunload", () => {
     currentlyPlaying.clear();
+    chromeSendMessage("VIDEO_UPDATE", currentlyPlaying.safe());
+  });
+
+  window.addEventListener("POSTTOP_RESYNC", () => {
+    if (!currentlyPlaying.watchID || currentlyPlaying.status === VideoStatus.ENDED) return;
     chromeSendMessage("VIDEO_UPDATE", currentlyPlaying.safe());
   });
 
@@ -53,10 +58,15 @@ function mount(videoElement: HTMLVideoElement) {
   });
 }
 
-function startMediaTracking() {
-  waitforElement("video.video-stream")
-    .then(v => mount(v as HTMLVideoElement))
-    .catch(e => log.error(`Error mounting to video player`, e));
+// media events do not bubble, so a capturing document listener follows whichever <video> the player currently holds
+function listenToMainVideo(type: string, handler: () => void) {
+  document.addEventListener(
+    type,
+    event => {
+      if (isMainVideo(event.target)) handler();
+    },
+    true,
+  );
 }
 
-startMediaTracking();
+mount();

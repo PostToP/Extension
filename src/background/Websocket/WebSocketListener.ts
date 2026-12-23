@@ -6,6 +6,7 @@ import {chromeReceiveMessage, chromeSendMessage} from "../Chrome";
 import {
   changeServerAddress,
   currentlyListening,
+  onAuthenticated,
   onVideoInfo,
   restartWebsocket,
   sendMessageToWebSocket,
@@ -52,6 +53,11 @@ onVideoInfo(video => {
   }
   const owner = electOwner();
   if (owner !== owningTabId) activate(owner);
+});
+
+// a fresh connection knows nothing about the tabs, so replay the owner's state instead of waiting for the next player event
+onAuthenticated(() => {
+  activate(electOwner());
 });
 
 function activate(tabId: number | undefined) {
