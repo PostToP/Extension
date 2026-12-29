@@ -4,6 +4,8 @@ import {SettingsRepository} from "../../common/repository/SettingsRepository";
 import {serverFetch} from "../../common/serverUrl";
 import {chromeSendMessage} from "../Chrome";
 
+const SERVER_ERROR_STATUS = 500;
+
 async function sendLoginRequest(username: string, password: string) {
   const address = await SettingsRepository.getSetting("serverAddress");
   const body = JSON.stringify({
@@ -19,91 +21,103 @@ async function sendLoginRequest(username: string, password: string) {
     body: body,
   });
   if (!res.ok) {
-    throw new Error(`Login failed: ${res.statusText}`);
+    throw new Error(await readLoginErrorMessage(res));
   }
   const data = await res.json();
   await AuthRepository.saveAuthToken(data.token);
 }
 
+async function readLoginErrorMessage(response: Response) {
+  if (response.status >= SERVER_ERROR_STATUS) return `The server failed to log you in (HTTP ${response.status}).`;
+
+  // Client errors carry {message}; a proxy in front of the server can answer with HTML instead
+  const body: {message?: string} = await response.json().catch(() => ({}));
+  return body.message ?? `Login failed (HTTP ${response.status}).`;
+}
+
+function describeLoginError(error: unknown) {
+  if (error instanceof TypeError) return "Couldn't reach the server. Check the server address under Advanced.";
+  if (error instanceof Error) return error.message;
+  return "Login failed.";
+}
+
+function restartWebsocket() {
+  chromeSendMessage("RESTART_WEBSOCKET").catch(error => console.error("Failed to restart websocket", error));
+}
+
 export function LoginForm() {
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const [isPending, setIsPending] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    AuthRepository.getAuthToken().then(token => {
-      if (token) {
-        setLoggedIn(true);
-      } else {
-        setLoggedIn(false);
-      }
-    });
+    AuthRepository.getAuthToken().then(token => setIsLoggedIn(token !== null));
   }, []);
 
-  function logOut() {
-    AuthRepository.removeAuthToken().then(() => {
-      setLoggedIn(false);
-      alert("Logged out successfully!");
-      chromeSendMessage("RESTART_WEBSOCKET");
-    });
+  async function logOut() {
+    await AuthRepository.removeAuthToken();
+    setIsLoggedIn(false);
+    restartWebsocket();
   }
 
-  function handleLoginSubmit(event: Event) {
+  async function handleLoginSubmit(event: Event) {
     event.preventDefault();
-    const form = event.target as HTMLFormElement;
-    const username = form.username.value;
-    const password = form.password.value;
-    sendLoginRequest(username, password)
-      .then(() => {
-        setLoggedIn(true);
-        alert("Login successful!");
-        chromeSendMessage("RESTART_WEBSOCKET");
-      })
-      .catch(error => {
-        console.error("Login error:", error);
-        alert(`Login failed: ${error.message}`);
-      });
+    const formData = new FormData(event.currentTarget as HTMLFormElement);
+    setIsPending(true);
+    setErrorMessage(null);
+
+    try {
+      await sendLoginRequest(String(formData.get("username")), String(formData.get("password")));
+      setIsLoggedIn(true);
+      restartWebsocket();
+    } catch (error) {
+      console.error("Login error:", error);
+      setErrorMessage(describeLoginError(error));
+    } finally {
+      setIsPending(false);
+    }
+  }
+
+  if (isLoggedIn === null) return null;
+
+  if (isLoggedIn) {
+    return (
+      <div className="flex items-center justify-between gap-4 rounded-[22px] bg-surface px-[22px] py-4">
+        <p>You're logged in.</p>
+        <button type="button" className="button-secondary" onClick={logOut}>
+          Log out
+        </button>
+      </div>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-3 text-sm text-text-primary">
-      {loggedIn ? (
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-text-secondary">Logged in</div>
-          <button
-            type="button"
-            className="px-3 py-1.5 text-sm rounded-md bg-[var(--color-accent-tertiary)] text-[var(--color-background)] hover:cursor-pointer"
-            onClick={logOut}>
-            Log out
-          </button>
-        </div>
-      ) : (
-        <form onSubmit={handleLoginSubmit} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="text-text-secondary">Username</span>
-            <input
-              className="px-3 py-2 rounded-md bg-surface border border-border text-text-primary"
-              type="text"
-              name="username"
-              required
-            />
-          </label>
+    <form onSubmit={handleLoginSubmit} className="flex flex-col gap-5 rounded-[22px] bg-surface px-[22px] py-5">
+      <label className="field-label flex flex-col gap-1.5">
+        Username
+        <input className="field-input font-normal" type="text" name="username" autoComplete="username" required />
+      </label>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-text-secondary">Password</span>
-            <input
-              className="px-3 py-2 rounded-md bg-surface border border-border text-text-primary"
-              type="password"
-              name="password"
-              required
-            />
-          </label>
+      <label className="field-label flex flex-col gap-1.5">
+        Password
+        <input
+          className="field-input font-normal"
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          required
+        />
+      </label>
 
-          <button
-            type="submit"
-            className="inline-flex justify-center px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent-primary)] text-[var(--color-background)] hover:cursor-pointer">
-            Login
-          </button>
-        </form>
+      {errorMessage && (
+        <p role="alert" className="text-danger">
+          {errorMessage}
+        </p>
       )}
-    </div>
+
+      <button type="submit" className="button-primary w-full" disabled={isPending}>
+        {isPending ? "Logging in…" : "Log in"}
+      </button>
+    </form>
   );
 }

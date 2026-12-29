@@ -28,11 +28,14 @@ function config(target, isProduction) {
       splitChunks: !isProduction
         ? false
         : {
-            name: "vendor",
             chunks(chunk) {
               return chunk.name !== "background";
             },
+            // Only preact is split out: the HTML pages load popup.css and settings.css by name, so the CSS both
+            // entries import must not move into a shared chunk no page links
             cacheGroups: {
+              default: false,
+              defaultVendors: false,
               preact: {
                 test: /[\\/]node_modules[\\/]preact/,
                 name: "preact",

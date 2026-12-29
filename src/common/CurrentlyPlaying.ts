@@ -15,7 +15,7 @@ export class CurrentlyPlaying {
   isMusic?: {
     is_music: boolean;
     reviewed: boolean;
-    user_submission?: boolean;
+    user_submission?: boolean | null;
   };
   length?: number;
   currentTime?: number;

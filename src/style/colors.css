@@ -1,18 +1,34 @@
+/* Every role is computed from one hue: --h. The popup sets --np-h from the playing cover; everything else stays violet. */
+@property --np-h {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 295;
+}
+
+:root {
+  --h: 295;
+  --np-h: var(--h);
+}
+
 @theme {
-    --color-background: #0E1116;
-    --color-surface: #151A21;
-    --color-surface-secondary: #1B212A;
-    --color-border: #232A35;
-    --color-text: #E6E9EE;
-    --color-text-secondary: #9AA4B2;
-    --color-disabled: #5F6B7A;
-    --color-accent-primary: #8B5CF6;
-    --color-accent-secondary: #22C55E;
-    --color-accent-tertiary: #F59E0B;
+  --color-background: oklch(0.14 0.012 var(--h));
+  --color-surface: oklch(0.185 0.016 var(--h));
+  --color-surface-secondary: oklch(0.24 0.02 var(--h));
+  --color-border: oklch(1 0 0 / 0.09);
+  --color-text: oklch(0.97 0.004 var(--h));
+  --color-text-secondary: oklch(0.74 0.015 var(--h));
+  --color-disabled: oklch(1 0 0 / 0.18);
+  --color-accent-primary: oklch(0.74 0.16 var(--h));
+  /* Dark ink on the light accent measures 7.7:1 or more at every hue */
+  --color-on-accent: oklch(0.18 0.05 var(--h));
+  --color-live: oklch(0.8 0.17 150);
+  --color-connecting: oklch(0.8 0.15 75);
+  --color-danger: oklch(0.78 0.14 25);
+  --color-scrollbar: oklch(0.74 0.06 var(--h) / 0.4);
 }
 
 body {
   background: var(--color-background);
   color: var(--color-text);
-  border-color: var(--color-border)
+  border-color: var(--color-border);
 }

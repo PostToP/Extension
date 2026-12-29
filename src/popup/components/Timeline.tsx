@@ -20,7 +20,6 @@ export default function Timeline({
     duration !== 0 && (playbackStatus === VideoStatus.PLAYING || playbackStatus === VideoStatus.STARTED);
 
   useEffect(() => {
-    console.log("everything", {isRunning, playbackStatus, currentTimeState, duration});
     if (!isRunning) return;
 
     const interval = setInterval(() => {
@@ -30,21 +29,26 @@ export default function Timeline({
     return () => clearInterval(interval);
   }, [isRunning]);
 
-  const progress = duration > 0 ? (currentTimeState / duration) * 100 : 0;
+  const progress = duration > 0 ? Math.min((currentTimeState / duration) * 100, 100) : 0;
 
   return (
-    <div className="w-full px-4 py-2">
-      <div className="relative w-full rounded-full h-1.5 bg-surface-secondary">
+    <div className="mt-[18px] flex flex-col gap-1.5">
+      <div
+        role="progressbar"
+        aria-label="Playback position"
+        aria-valuemin={0}
+        aria-valuemax={Math.floor(duration)}
+        aria-valuenow={Math.floor(currentTimeState)}
+        className="h-[5px] w-full overflow-hidden rounded-full bg-white/18">
         <div
-          className={`h-1.5 rounded-full w-full ${isRunning ? "bg-accent-primary" : "bg-disabled"}`}
-          style={{maxWidth: `${progress}%`}}>
-          <div
-            className={`absolute size-3 rounded-full top-1/2 -translate-y-1/2 -translate-x-1/2 ${isRunning ? "bg-accent-primary" : "bg-disabled"}`}
-            style={{left: `${progress}%`}}></div>
-        </div>
+          className={`h-full rounded-full ${isRunning ? "tint-progress" : "bg-white/40"}`}
+          style={{width: `${progress}%`}}
+        />
       </div>
-      <div className="flex justify-between text-sm mt-1">
+      <div className="flex justify-between text-xs text-text-secondary tabular-nums">
         <span>{formatTime(currentTimeState)}</span>
+        {playbackStatus === VideoStatus.PAUSED && <span>Paused</span>}
+        {playbackStatus === VideoStatus.ENDED && <span>Ended</span>}
         <span>{formatTime(duration)}</span>
       </div>
     </div>

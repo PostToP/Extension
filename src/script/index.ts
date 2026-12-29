@@ -43,7 +43,7 @@ function mount() {
 
   log.info("Succesfully mounted to video player");
 
-  let debounceTimeout: NodeJS.Timeout | null = null;
+  let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
   currentlyPlaying.onUpdate(currentlyPlaying => {
     if (currentlyPlaying.status === VideoStatus.ENDED) {
       if (debounceTimeout) clearTimeout(debounceTimeout);

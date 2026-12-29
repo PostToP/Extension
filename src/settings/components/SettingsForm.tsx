@@ -1,63 +1,52 @@
 import {useEffect, useState} from "preact/compat";
 import {SettingsRepository} from "../../common/repository/SettingsRepository";
+import {Switch} from "./Switch";
 
 export function SettingsForm() {
-  const [serverAddress, setServerAddress] = useState("");
   const [ytEnabled, setYtEnabled] = useState(false);
   const [ytMusicEnabled, setYtMusicEnabled] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   useEffect(() => {
     SettingsRepository.getSettings().then(settings => {
-      const {yt, ytmusic, serverAddress} = settings;
-      setYtEnabled(yt);
-      setYtMusicEnabled(ytmusic);
-      setServerAddress(serverAddress);
+      setYtEnabled(settings.yt);
+      setYtMusicEnabled(settings.ytmusic);
     });
   }, []);
 
-  function handleSave(event: Event) {
-    event.preventDefault();
-    const settings = {
-      yt: ytEnabled,
-      ytmusic: ytMusicEnabled,
-      serverAddress: serverAddress,
-    };
-    SettingsRepository.saveSettings(settings);
+  async function saveSiteSetting(key: "yt" | "ytmusic", isEnabled: boolean, setEnabled: (isEnabled: boolean) => void) {
+    setEnabled(isEnabled);
+    setErrorMessage(null);
+    try {
+      await SettingsRepository.setSetting(key, isEnabled);
+    } catch (error) {
+      console.error("Failed to save setting", error);
+      setEnabled(!isEnabled);
+      setErrorMessage("Couldn't save the setting. Try again.");
+    }
   }
+
   return (
-    <form onSubmit={handleSave} className="flex flex-col gap-4 text-sm text-text-primary">
-      <div className="flex flex-col gap-2">
-        <label className="flex items-center justify-between gap-3 px-3 py-2 rounded-md bg-surface border border-border">
-          <span className="text-text-secondary">YouTube</span>
-          <input
-            type="checkbox"
-            name="yt"
-            checked={ytEnabled}
-            onChange={e => setYtEnabled((e.target as HTMLInputElement).checked)}
-            className="h-4 w-4  hover:cursor-pointer"
-            style={{accentColor: "var(--color-accent-primary)"}}
-          />
-        </label>
-
-        <label className="flex items-center justify-between gap-3 px-3 py-2 rounded-md bg-surface border border-border">
-          <span className="text-text-secondary">YouTube Music</span>
-          <input
-            type="checkbox"
-            name="ytmusic"
-            checked={ytMusicEnabled}
-            onChange={e => setYtMusicEnabled((e.target as HTMLInputElement).checked)}
-            className="h-4 w-4  hover:cursor-pointer"
-            style={{accentColor: "var(--color-accent-primary)"}}
-          />
-        </label>
+    <div className="flex flex-col gap-2">
+      <div className="divide-y divide-border rounded-[22px] bg-surface px-[22px] py-1">
+        <Switch
+          label="YouTube"
+          description="www.youtube.com"
+          isChecked={ytEnabled}
+          onChange={isEnabled => saveSiteSetting("yt", isEnabled, setYtEnabled)}
+        />
+        <Switch
+          label="YouTube Music"
+          description="music.youtube.com"
+          isChecked={ytMusicEnabled}
+          onChange={isEnabled => saveSiteSetting("ytmusic", isEnabled, setYtMusicEnabled)}
+        />
       </div>
-
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          className="inline-flex justify-center px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent-primary)] text-[var(--color-background)]  hover:cursor-pointer">
-          Save
-        </button>
-      </div>
-    </form>
+      {errorMessage && (
+        <p role="alert" className="text-danger">
+          {errorMessage}
+        </p>
+      )}
+    </div>
   );
 }

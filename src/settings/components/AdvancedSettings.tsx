@@ -3,6 +3,7 @@ import {SettingsRepository} from "../../common/repository/SettingsRepository";
 
 export function AdvancedSettings() {
   const [serverAddress, setServerAddress] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
 
   useEffect(() => {
     SettingsRepository.getSettings().then(settings => {
@@ -12,31 +13,43 @@ export function AdvancedSettings() {
 
   async function handleSave(event: Event) {
     event.preventDefault();
-    await SettingsRepository.setSetting("serverAddress", serverAddress);
-    alert("Advanced settings saved.");
+    try {
+      await SettingsRepository.setSetting("serverAddress", serverAddress.trim());
+      setSaveMessage("Saved.");
+    } catch (error) {
+      console.error("Failed to save server address", error);
+      setSaveMessage("Couldn't save the server address. Try again.");
+    }
+  }
+
+  function handleAddressInput(event: Event) {
+    setServerAddress((event.currentTarget as HTMLInputElement).value);
+    setSaveMessage("");
   }
 
   return (
-    <form onSubmit={handleSave} className="flex flex-col gap-4 text-sm text-text-primary">
-      <label className="flex flex-col gap-1">
-        <span className="text-text-secondary">Server address</span>
+    <form onSubmit={handleSave} className="flex flex-col gap-2">
+      <label htmlFor="server-address" className="field-label">
+        Server address
+      </label>
+      <div className="flex gap-2">
         <input
-          className="px-3 py-2 rounded-md bg-surface border border-border text-text-primary"
+          id="server-address"
+          className="field-input"
           type="text"
           value={serverAddress}
-          onChange={e => setServerAddress((e.target as HTMLInputElement).value)}
-          placeholder="e.g. 192.168.1.5:8001"
+          onInput={handleAddressInput}
+          placeholder="192.168.1.5:8001"
+          spellcheck={false}
           required
         />
-      </label>
-
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          className="inline-flex justify-center px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-accent-primary)] text-[var(--color-background)]  hover:cursor-pointer">
+        <button type="submit" className="button-secondary">
           Save
         </button>
       </div>
+      <p role="status" className="text-[13px] text-text-secondary">
+        {saveMessage}
+      </p>
     </form>
   );
 }

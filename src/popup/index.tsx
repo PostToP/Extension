@@ -1,42 +1,37 @@
-import {browser} from "../common/browser";
 import "../style/globals.css";
 import {render} from "preact";
 import {useEffect, useState} from "preact/hooks";
+import {AuthRepository} from "../common/repository/AuthRepository";
+import {IdlePopup, openSettingsPage} from "./components/PopupLayout";
 import CurrentlyPlayingProvider from "./context/CurrentlyPlayingContext";
+import {log} from "./log";
 import Popup from "./popup";
 
 function App() {
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
 
   useEffect(() => {
-    browser.storage.local.get(["authToken"]).then(result => {
-      if (result.authToken) {
-        setLoggedIn(true);
-      } else {
-        setLoggedIn(false);
-      }
-    });
+    AuthRepository.getAuthToken()
+      .then(token => setIsLoggedIn(token !== null))
+      .catch(error => log.error("Failed to read the auth token", error));
   }, []);
 
-  return loggedIn ? (
+  if (isLoggedIn === null) return null;
+
+  if (!isLoggedIn) {
+    return (
+      <IdlePopup title="Log in to start" description="Your plays are tracked once you log in.">
+        <button type="button" className="button-primary w-full" onClick={openSettingsPage}>
+          Open settings
+        </button>
+      </IdlePopup>
+    );
+  }
+
+  return (
     <CurrentlyPlayingProvider>
       <Popup />
     </CurrentlyPlayingProvider>
-  ) : (
-    <div
-      className={
-        "w-80 bg-surface flex items-center justify-center flex-col gap-4 border border-border p-4 max-w-md mx-auto relative overflow-hidden text-text-primary"
-      }>
-      <h2 className="text-lg font-semibold">Not logged in</h2>
-      <p className="text-center text-sm text-text-secondary">
-        Please log in through the extension settings to view your currently playing media.
-      </p>
-      <button
-        onClick={() => browser.runtime.openOptionsPage()}
-        className="mt-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm">
-        Open Settings
-      </button>
-    </div>
   );
 }
 

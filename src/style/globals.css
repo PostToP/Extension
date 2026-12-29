@@ -2,9 +2,77 @@
 @import "./colors.css";
 @import "./typography.css";
 
-
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Sora", system-ui, sans-serif;
 }
 
+@layer components {
+  .button-primary {
+    @apply inline-flex h-[42px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent-primary px-[18px] font-semibold text-on-accent transition-transform duration-150 ease-out hover:brightness-110 active:scale-97 disabled:cursor-default disabled:opacity-60 disabled:active:scale-100;
+  }
+
+  .button-secondary {
+    @apply inline-flex h-[42px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/10 px-[18px] font-medium text-text transition-transform duration-150 ease-out hover:bg-white/15 active:scale-97;
+  }
+
+  .text-button {
+    @apply cursor-pointer font-semibold whitespace-nowrap text-accent-primary hover:underline disabled:cursor-default disabled:opacity-60;
+  }
+
+  .field-input {
+    @apply h-11 w-full rounded-xl border border-border bg-black/30 px-3.5 text-text placeholder:text-text-secondary focus:outline-2 focus:outline-offset-1 focus:outline-accent-primary;
+  }
+
+  .field-label {
+    @apply text-[13px] font-semibold;
+  }
+
+  .disclosure-summary {
+    @apply cursor-pointer select-none text-text-secondary hover:text-text;
+  }
+
+  .popup-track {
+    background: oklch(0.2 0.05 var(--np-h));
+    transition: --np-h 600ms ease-in-out;
+  }
+
+  .popup-art-enter {
+    animation: popup-fade-in 250ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .popup-track {
+      transition: none;
+    }
+
+    .popup-art-enter {
+      animation: none;
+    }
+  }
+
+  .popup-idle {
+    background: radial-gradient(120% 100% at 0% 0% in oklab, oklch(0.32 0.09 295), oklch(0.19 0.03 295));
+  }
+
+  .popup-art-mask {
+    mask-image: linear-gradient(180deg, #000 45%, transparent);
+  }
+
+  .popup-art-shade {
+    background: linear-gradient(180deg in oklab, oklch(0 0 0 / 0.6), transparent 40%);
+  }
+
+  .tint-progress {
+    background: oklch(0.9 0.1 var(--np-h));
+  }
+
+  .tint-link {
+    color: oklch(0.88 0.1 var(--np-h));
+  }
+}
+
+@keyframes popup-fade-in {
+  from {
+    opacity: 0;
+  }
+}
