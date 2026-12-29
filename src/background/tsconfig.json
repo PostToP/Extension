@@ -3,18 +3,8 @@
   "compilerOptions": {
     "rootDir": "..",
     "outDir": "../../dist/js",
-    "composite": true,
-    "types": [
-      "chrome"
-    ]
+    "composite": true
   },
-  "include": [
-    "./**/*",
-    "../common/**/*"
-  ],
-  "exclude": [
-    "../popup/**/*",
-    "../script/**/*",
-    "../settings/**/*"
-  ]
+  "include": ["./**/*", "../common/**/*"],
+  "exclude": ["../popup/**/*", "../script/**/*", "../settings/**/*"]
 }

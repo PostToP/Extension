@@ -8,19 +8,21 @@ TypeScript, Preact, Webpack, Tailwind CSS, and Biome.
 
 ## Setup
 
+Requires Node.js 22.18 or newer and pnpm.
+
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
-`npm run dev` builds in watch mode and outputs assets to `dist/chrome/` and `dist/firefox/`.
+`pnpm run dev` builds in watch mode and outputs assets to `dist/chrome/` and `dist/firefox/`.
 
 ## Build
 
 ```bash
-npm run build          # both targets
-npm run build:chrome
-npm run build:firefox
+pnpm run build          # both targets
+pnpm run build:chrome
+pnpm run build:firefox
 ```
 
 Each target gets its own folder under `dist/`. They share every source file and `public/manifest.json`;
@@ -52,11 +54,11 @@ Firefox 127 or newer is required — earlier versions do not grant MV3 host perm
 
 ## Available Scripts
 
-- `npm run dev` - Development build in watch mode
-- `npm run build` - Production build of both targets
-- `npm run build:chrome` / `npm run build:firefox` - Production build of a single target
-- `npm run lint` - Static checks via Biome
-- `npm run format` - Format source files via Biome
+- `pnpm run dev` - Development build in watch mode
+- `pnpm run build` - Production build of both targets
+- `pnpm run build:chrome` / `pnpm run build:firefox` - Production build of a single target
+- `pnpm run lint` - Static checks via Biome
+- `pnpm run format` - Format source files via Biome
 
 ## Repository Structure
 
